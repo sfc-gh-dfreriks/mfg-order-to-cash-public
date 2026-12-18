@@ -23,6 +23,7 @@ function arc(x1: number, y1: number, x2: number, y2: number) {
 /** Houston and Monterrey are 650 km apart, one marker width at this scale: draw them apart, labels on either side. */
 const NUDGE: Record<string, { dx: number; dy: number; anchor: "start" | "end" | "middle" }> = {
   "1000": { dx: -16, dy: -12, anchor: "end" }, "1100": { dx: 16, dy: 14, anchor: "start" }, "1200": { dx: -16, dy: 14, anchor: "end" },
+  "2000": { dx: -16, dy: -12, anchor: "end" }, "2100": { dx: 16, dy: 14, anchor: "start" },
 };
 
 /** A single number to colour a plant by: cash at risk against the plant's open backlog. */

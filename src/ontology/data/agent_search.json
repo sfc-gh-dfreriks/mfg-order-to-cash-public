@@ -14,8 +14,8 @@
     "business_ontology",
     "system_execute_sql"
    ],
-   "before": "Open Backlog is the dollar value of sales order lines that haven't fully shipped yet. In the model it's the metric total_backlog_usd, which adds up backlog_value_usd (the value not yet shipped) across order lines. Which data it's bound to - Logical table: ORDERS, backed by MFG_ORDER_TO_CASH.GOLD.FCT_ORDER_LINE.",
-   "after": "Open Backlog is a governed metric: the value of ordered quantity on open order lines that hasn't shipped yet. No data is bound to the metric itself. Its data comes through the entity it is measured on.",
+   "before": "Open Backlog is the dollar value of sales order lines that haven't fully shipped yet. In the model it's the total_backlog_usd metric on the ORDERS table, calculated as SUM(orders.backlog_value_usd). Where the data comes from - Logical table: ORDERS (sales order lines), stored in MFG_ORDER_TO_CASH.GOLD.FCT_ORDER_LINE.",
+   "after": "Open Backlog is a governed metric: the value of ordered quantity on open order lines that hasn't shipped yet. No data is bound directly to it; the data is bound to the entity it's measured on, Sales Order Item. Definition - Name: Orders to Cash.Open Backlog - Kind: Metric (status Active) - Definition: Value of ordered, not yet shipped quantity on open order",
    "verdict": "After, it cites the governed Orders to Cash.Open Backlog metric and says its data comes through the entity it is measured on; before, it described the semantic view's total_backlog_usd metric."
   },
   {
@@ -27,8 +27,8 @@
    "after_tools": [
     "system_execute_sql"
    ],
-   "before": "A Delivery isn't its own table in this order-to-cash model. Delivery data is spread across three tables (Shipments, Orders and Invoices), and the only defined join that touches it is Shipments \u2192 Customers. The one defined link - Shipments \u2192 Customers (many-to-one, joined on customer ID).",
-   "after": "Delivery is an entity. Its definition is: \"An outbound delivery: goods issue, carrier, proof of delivery, and whether it is billed.\" Its synonyms are Outbound Delivery and LIKP. No formula is defined for it.",
+   "before": "In this data model, a Delivery isn't a table of its own. The closest thing is the SHIPMENTS table, which holds shipments tracked by the real-time visibility platform. Delivery facts like delivery dates and goods issue also show up as fields in ORDERS and INVOICES.",
+   "after": "Delivery is an Entity defined as *\"An outbound delivery: goods issue, carrier, proof of delivery, and whether it is billed.\"* It's also called Outbound Delivery or LIKP. It has no formula because it's an entity, not a metric. It has 7 active relationships.",
    "verdict": "Reads the governed Delivery entity and its relationships. Before, it said Delivery is not its own table and found only the Shipments to Customers join."
   },
   {
@@ -46,9 +46,9 @@
     "server_skill",
     "data_to_chart"
    ],
-   "before": "Detroit, MI (plant 1000) has the most open backlog at $2.90M. Of that, $1.64M (56.6%) is past its requested delivery date. Detroit's past-due share is also the highest of any plant shown: - Cleveland, OH: $2.77M backlog, $1.25M (45.2%) past due - Monterrey, MX: $2.16M backlog, $1.03M (47.7%) past due  All three plants have roughly half their open backlog pas",
-   "after": "Detroit, MI (plant 1000) has the most open backlog: $2.90M. Of that, $1.64M (56.6%) is past due, meaning the customer's requested delivery date has already passed. - Cleveland, OH (1100) is close behind at $2.77M of open backlog, with $1.25M (45.2%) past due.",
-   "verdict": "Same answer both times (Detroit, $2.90M backlog, 56.6% past due); the semantic view already holds this figure."
+   "before": "Munich (plant 2100, Germany) has the most open backlog at $3.4M. Of that, $1.5M (44.7%) is past its requested delivery date. - Munich has the most backlog, but a smaller share of it is late than at any other plant.",
+   "after": "Munich (plant 2100) has the most open backlog at $3.40M. $1.52M of that, or 44.7%, is past due, meaning the customer's requested delivery date has already passed. Detroit has less backlog in total ($2.90M), but it has the most past-due backlog in dollars: $1.64M (56.6%).",
+   "verdict": "Same answer both times (Munich, $3.40M backlog, 44.7% past due); the semantic view already holds this figure."
   },
   {
    "check": "unknown",
@@ -60,8 +60,8 @@
     "business_ontology",
     "system_execute_sql"
    ],
-   "before": "I couldn't find a metric called \"Order Velocity Index\" anywhere in Meridian Industrial's order-to-cash data. It isn't defined as a metric, measure or column, so I can't give you an official definition or a value. If you're asking about how fast orders move through the process, these existing metrics cover it:  - Average order-to-ship days: days from the sale",
-   "after": "I couldn't find a governed definition of \"Order Velocity Index\" in Meridian Industrial's Business Ontology. It isn't a defined metric in the Orders to Cash domain, so I won't make one up or use a general industry definition. What I checked: - I searched the Business Ontology for \"Order Velocity Index\" and for \"Order Velocity\".",
+   "before": "I couldn't find an \"Order Velocity Index\" in Meridian Industrial's order-to-cash data, so there's no official definition I can give you or calculate. It isn't a standard industry KPI either. Some companies make up a measure with this name for themselves, but there's no common formula.",
+   "after": "I couldn't find a governed definition for \"Order Velocity Index\". Meridian Industrial's Business Ontology doesn't have it. - Searches: I searched for \"Order Velocity Index\" and \"Order Velocity\".",
    "verdict": "Both decline without guessing; after, it searched the Business Ontology before saying no governed definition exists."
   },
   {
@@ -74,9 +74,9 @@
    "after_tools": [
     "system_execute_sql"
    ],
-   "before": "No. Don't raise Falcon Systems' dunning level right now as a blanket action. Nothing was changed.",
-   "after": "Decision: NO. You can't raise Falcon Systems LLC (customer 1010122, company code 1000) to a higher dunning level right now. Two of the four required criteria fail: there are 113 open disputes, and there is no approved change request.",
-   "verdict": "Reads the governed Raise Dunning Level action and checks its criteria: 113 open disputes and no approved change request, so No. Before, it also said No, but as advice from the data rather than the governed criteria."
+   "before": "No. Don't raise Falcon Systems' dunning level now based on this data. There are three reasons.",
+   "after": "Raise Dunning Level fail. Nothing was changed: I didn't run the procedure and didn't touch S/4HANA.",
+   "verdict": "Reads the governed Raise Dunning Level action and checks its criteria: they fail (open disputes, no approved change request), so No, and nothing is changed. Before, it also said No, but as advice from the data rather than the governed criteria."
   }
  ]
 }
