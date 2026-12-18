@@ -10,7 +10,8 @@ import { money } from "../lib/severity";
  * red when the shock holds up the cash it represents.
  */
 const W = 1000, H = 460;
-const LON0 = -125, LON1 = 30, LAT0 = 62, LAT1 = -40;
+// the six plants run from Monterrey to Suzhou
+const LON0 = -130, LON1 = 140, LAT0 = 72, LAT1 = -52;
 const project = (lon: number, lat: number): [number, number] =>
   [((lon - LON0) / (LON1 - LON0)) * W, ((LAT0 - lat) / (LAT0 - LAT1)) * H];
 
@@ -22,7 +23,7 @@ function arc(x1: number, y1: number, x2: number, y2: number) {
 
 /** Houston and Monterrey are 650 km apart, one marker width at this scale: draw them apart, labels on either side. */
 const NUDGE: Record<string, { dx: number; dy: number; anchor: "start" | "end" | "middle" }> = {
-  "1000": { dx: -16, dy: -12, anchor: "end" }, "1100": { dx: 16, dy: 14, anchor: "start" }, "1200": { dx: -16, dy: 14, anchor: "end" },
+  "1000": { dx: -16, dy: -12, anchor: "end" }, "1100": { dx: 16, dy: 14, anchor: "start" }, "1200": { dx: 16, dy: 14, anchor: "start" },
   "2000": { dx: -16, dy: -12, anchor: "end" }, "2100": { dx: 16, dy: 14, anchor: "start" },
 };
 
