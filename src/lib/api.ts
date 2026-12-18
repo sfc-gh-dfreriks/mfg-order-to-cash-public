@@ -68,7 +68,7 @@ export function filterParams(companies: string[], categories: string[], extra: R
   return s ? `?${s}` : '';
 }
 
-export const fetchFilters = (): Promise<{ companies: string[]; categories: string[] }> =>
+export const fetchFilters = (): Promise<{ companies: string[]; categories: string[]; companyMeta?: { name: string; region: string; sapSystem: string }[] }> =>
   STATIC ? loadStatic('filters') : get('/filters');
 export async function fetchPage(page: string, companies: string[], categories: string[], extra: Record<string, string> = {}): Promise<any> {
   if (!STATIC) return get(`/${page}${filterParams(companies, categories, extra)}`);
@@ -81,7 +81,7 @@ export const fetchSourcePreview = (slot: string, system: string) =>
   STATIC ? loadStatic(`sources-preview/${slot}__${system}`).then(camelizeKeys) : get(`/sources/preview?${new URLSearchParams({ slot, system })}`);
 export const fetchJob = () => (STATIC ? Promise.resolve(null) : get('/sources/job'));
 export const fetchLineage = () => (STATIC ? loadStatic('lineage').then(camelizeKeys) : get('/lineage'));
-/** Ingestion profile per bronze schema: {SRC_ECC_A: {profile: 'FIVETRAN', schema: 'LND_FIVETRAN_ECC_A'}} (DIRECT = native tables). */
+/** Ingestion profile per connectivity-layer schema: {SRC_ECC_A: {profile: 'FIVETRAN', schema: 'LND_FIVETRAN_ECC_A'}} (DIRECT = native tables). */
 export type IngestionChoice = Record<string, { profile: string; schema?: string }>;
 export async function applySelection(selection: Record<string, string | boolean>, ingestion?: IngestionChoice): Promise<{ id: string }> {
   if (STATIC) throw new Error('The public demo is a read-only snapshot. Run the app against Snowflake to switch sources and rebuild.');
@@ -111,7 +111,7 @@ export const fetchCollectJob = () => (STATIC ? Promise.resolve(null) : get('/met
 // POST starts a background job, then poll until done.
 export interface AskCortexRequest {
   topic: string;
-  args?: Record<string, string>;
+  args?: Record<string, unknown>;
   question?: string;
 }
 
@@ -159,3 +159,8 @@ export const fetchMetaEnriched = (schema: string, table: string) =>
 export const fetchMetaSuggest = (system: string, table: string, object: string) =>
   STATIC ? loadStatic(`metadata/suggest/${metaKey(system, table, object)}`).then(camelizeKeys).catch(() => ({ ready: false, message: 'Not included in the public snapshot.' }))
     : get(`/metadata/suggest?${new URLSearchParams({ system, table, object })}`);
+
+/** CONFIG.DELIVERABLES rows (written by Warp Core Studio). Static builds and any failure resolve to [] = show all. */
+export interface Deliverable { componentId: string; kind: string; label: string | null; included: boolean; reason: string | null; }
+export const fetchDeliverables = (): Promise<Deliverable[]> =>
+  STATIC ? Promise.resolve([]) : get<Deliverable[]>('/deliverables').then((d) => (Array.isArray(d) ? d : [])).catch(() => []);

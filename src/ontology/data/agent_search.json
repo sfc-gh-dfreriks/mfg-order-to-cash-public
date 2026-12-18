@@ -1,0 +1,82 @@
+{
+ "agent": "MFG_ORDER_TO_CASH.AGENTS.ORDER_TO_CASH_ANALYST",
+ "domains": "Orders to Cash (primary)",
+ "run_date": "2026-12-17",
+ "note": "Before: the original specification with one Cortex Analyst tool over the ORDER_TO_CASH semantic view. After: the same tool plus Business Ontology search and read-only ontology reads of the \"Orders to Cash\" domain and the data it binds. Measured numbers still come from the semantic view.",
+ "rows": [
+  {
+   "check": "definition",
+   "question": "What is Open Backlog in our order-to-cash model, and which data is bound to it?",
+   "before_tools": [
+    "query_order_to_cash"
+   ],
+   "after_tools": [
+    "business_ontology",
+    "system_execute_sql"
+   ],
+   "before": "Open Backlog is the dollar value of sales order lines that haven't fully shipped yet. In the model it's the metric total_backlog_usd, which adds up backlog_value_usd (the value not yet shipped) across order lines. Which data it's bound to - Logical table: ORDERS, backed by MFG_ORDER_TO_CASH.GOLD.FCT_ORDER_LINE.",
+   "after": "Open Backlog is a governed metric: the value of ordered quantity on open order lines that hasn't shipped yet. No data is bound to the metric itself. Its data comes through the entity it is measured on.",
+   "verdict": "After, it cites the governed Orders to Cash.Open Backlog metric and says its data comes through the entity it is measured on; before, it described the semantic view's total_backlog_usd metric."
+  },
+  {
+   "check": "relations",
+   "question": "Which other concepts is a Delivery connected to, and how?",
+   "before_tools": [
+    "query_order_to_cash"
+   ],
+   "after_tools": [
+    "system_execute_sql"
+   ],
+   "before": "A Delivery isn't its own table in this order-to-cash model. Delivery data is spread across three tables (Shipments, Orders and Invoices), and the only defined join that touches it is Shipments \u2192 Customers. The one defined link - Shipments \u2192 Customers (many-to-one, joined on customer ID).",
+   "after": "Delivery is an entity. Its definition is: \"An outbound delivery: goods issue, carrier, proof of delivery, and whether it is billed.\" Its synonyms are Outbound Delivery and LIKP. No formula is defined for it.",
+   "verdict": "Reads the governed Delivery entity and its relationships. Before, it said Delivery is not its own table and found only the Shipments to Customers join."
+  },
+  {
+   "check": "number",
+   "question": "Which plant has the most open backlog, and how much of it is past due?",
+   "before_tools": [
+    "query_order_to_cash",
+    "system_execute_sql",
+    "server_skill",
+    "data_to_chart"
+   ],
+   "after_tools": [
+    "query_order_to_cash",
+    "system_execute_sql",
+    "server_skill",
+    "data_to_chart"
+   ],
+   "before": "Detroit, MI (plant 1000) has the most open backlog at $2.90M. Of that, $1.64M (56.6%) is past its requested delivery date. Detroit's past-due share is also the highest of any plant shown: - Cleveland, OH: $2.77M backlog, $1.25M (45.2%) past due - Monterrey, MX: $2.16M backlog, $1.03M (47.7%) past due  All three plants have roughly half their open backlog pas",
+   "after": "Detroit, MI (plant 1000) has the most open backlog: $2.90M. Of that, $1.64M (56.6%) is past due, meaning the customer's requested delivery date has already passed. - Cleveland, OH (1100) is close behind at $2.77M of open backlog, with $1.25M (45.2%) past due.",
+   "verdict": "Same answer both times (Detroit, $2.90M backlog, 56.6% past due); the semantic view already holds this figure."
+  },
+  {
+   "check": "unknown",
+   "question": "What is Order Velocity Index?",
+   "before_tools": [
+    "query_order_to_cash"
+   ],
+   "after_tools": [
+    "business_ontology",
+    "system_execute_sql"
+   ],
+   "before": "I couldn't find a metric called \"Order Velocity Index\" anywhere in Meridian Industrial's order-to-cash data. It isn't defined as a metric, measure or column, so I can't give you an official definition or a value. If you're asking about how fast orders move through the process, these existing metrics cover it:  - Average order-to-ship days: days from the sale",
+   "after": "I couldn't find a governed definition of \"Order Velocity Index\" in Meridian Industrial's Business Ontology. It isn't a defined metric in the Orders to Cash domain, so I won't make one up or use a general industry definition. What I checked: - I searched the Business Ontology for \"Order Velocity Index\" and for \"Order Velocity\".",
+   "verdict": "Both decline without guessing; after, it searched the Business Ontology before saying no governed definition exists."
+  },
+  {
+   "check": "decision",
+   "question": "Can we raise the dunning level of customer 1010122 (Falcon Systems) at company code 1000 in S/4HANA right now? Give a yes or no decision and why. Do not change anything.",
+   "before_tools": [
+    "query_order_to_cash",
+    "system_execute_sql"
+   ],
+   "after_tools": [
+    "system_execute_sql"
+   ],
+   "before": "No. Don't raise Falcon Systems' dunning level right now as a blanket action. Nothing was changed.",
+   "after": "Decision: NO. You can't raise Falcon Systems LLC (customer 1010122, company code 1000) to a higher dunning level right now. Two of the four required criteria fail: there are 113 open disputes, and there is no approved change request.",
+   "verdict": "Reads the governed Raise Dunning Level action and checks its criteria: 113 open disputes and no approved change request, so No. Before, it also said No, but as advice from the data rather than the governed criteria."
+  }
+ ]
+}

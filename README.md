@@ -39,3 +39,11 @@ rsync -a --delete --exclude node_modules --exclude dist --exclude '*.tsbuildinfo
 ```
 
 Then commit and push here; the Pages workflow builds and deploys `main`.
+
+## Ontology & scenarios
+
+A governed **Orders to Cash** Business Ontology domain (25 concepts, 4 order-to-cash Actions plus approval) and two shocks run on
+it: a customer defaults (open AR, what still ships to it and its new orders at risk) and a plant loses capacity (shipments
+delayed, more disputes). Each shows the cash at risk per customer and plant, and a mitigation plan made of governed S/4HANA
+actions (credit holds, delivery blocks, billing blocks until proof of delivery, dunning level raises). This site ships the six
+preset scenarios and a recorded write-back example; building your own scenario and executing it need the live app.

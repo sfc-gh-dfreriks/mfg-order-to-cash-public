@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ForceGraph3D from 'react-force-graph-3d';
 import * as THREE from 'three';
 
-// "Lineage Constellation": the real dbt graph (sources → staging adapters → silver → gold) as a
+// "Lineage Constellation": the real dbt graph (sources → staging adapters → orchestration → consumption) as a
 // 3D force-directed network laid out left to right by layer, with particles running along each edge.
 // Adapters outside the current source selection are dimmed, as on the 2D lineage page.
 interface Props { lineage: { nodes: any[]; edges: any[] }; playing: boolean; speed: number; onSelect: (n: any | null) => void }

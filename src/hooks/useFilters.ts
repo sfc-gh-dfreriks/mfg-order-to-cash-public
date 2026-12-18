@@ -1,8 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 import { fetchFilters } from '@/lib/api';
 
+export interface CompanyMeta { name: string; region: string; sapSystem: string }
+
 interface FilterContextType {
   companies: string[];
+  /** Region and SAP system of each company, for the header shortcuts. */
+  companyMeta: CompanyMeta[];
   selectedCompanies: string[];
   setSelectedCompanies: (v: string[]) => void;
   categories: string[];
@@ -18,13 +22,14 @@ interface FilterContextType {
 }
 
 const FilterContext = createContext<FilterContextType>({
-  companies: [], selectedCompanies: [], setSelectedCompanies: () => {},
+  companies: [], companyMeta: [], selectedCompanies: [], setSelectedCompanies: () => {},
   categories: [], selectedCategories: [], setSelectedCategories: () => {},
   apiCompanies: [], apiCategories: [], dataVersion: 0, reload: () => {}, loading: true,
 });
 
 export function FilterProvider({ children }: { children: ReactNode }) {
   const [companies, setCompanies] = useState<string[]>([]);
+  const [companyMeta, setCompanyMeta] = useState<CompanyMeta[]>([]);
   const [selectedCompanies, setSelectedCompanies] = useState<string[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -35,7 +40,7 @@ export function FilterProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     fetchFilters()
       .then((d) => {
-        setCompanies(d.companies); setSelectedCompanies(d.companies);
+        setCompanies(d.companies); setSelectedCompanies(d.companies); setCompanyMeta(d.companyMeta ?? []);
         setCategories(d.categories); setSelectedCategories(d.categories);
       })
       .finally(() => setLoading(false));
@@ -46,14 +51,14 @@ export function FilterProvider({ children }: { children: ReactNode }) {
   const apiCompanies = selectedCompanies.length === companies.length ? [] : selectedCompanies;
   const apiCategories = selectedCategories.length === categories.length ? [] : selectedCategories;
   return React.createElement(FilterContext.Provider, {
-    value: { companies, selectedCompanies, setSelectedCompanies, categories, selectedCategories, setSelectedCategories,
+    value: { companies, companyMeta, selectedCompanies, setSelectedCompanies, categories, selectedCategories, setSelectedCategories,
              apiCompanies, apiCategories, dataVersion, reload, loading },
   }, children);
 }
 
 export function useFilters() { return useContext(FilterContext); }
 
-/** Page data that follows the sidebar filters and source rebuilds. */
+/** Page data that follows the header filters and source rebuilds. */
 export function usePageDeps() {
   const f = useFilters();
   const empty = (f.companies.length > 0 && f.selectedCompanies.length === 0) || (f.categories.length > 0 && f.selectedCategories.length === 0);

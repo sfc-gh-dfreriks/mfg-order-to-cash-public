@@ -12,7 +12,7 @@ export default function AskCortexPage() {
           <Sparkles className="h-4 w-4" /> Cortex order-to-cash analysis
         </div>
         <p className="mt-1 text-sm text-gray-600">
-          Ask a question across orders, fulfillment and OTIF, billing, receivables and DSO, disputes and cash application. Cortex answers from live facts in the gold marts.</p>
+          Ask a question across orders, fulfillment and OTIF, billing, receivables and DSO, disputes and cash application. Cortex answers from live facts in the consumption-layer marts.</p>
       </div>
       <AskCortex topic="general" label="Analyse order-to-cash performance" suggestions={SUGGESTIONS} />
     </div>

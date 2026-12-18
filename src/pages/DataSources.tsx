@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Database, Play, Loader2, CheckCircle2, XCircle, Eye, AlertTriangle, ArrowDownToLine } from 'lucide-react';
+import { Database, Play, Loader2, CheckCircle2, XCircle, Eye, AlertTriangle, ArrowDownToLine, Plus, X } from 'lucide-react';
 import { useQuery } from '@/hooks/useQuery';
 import { useFilters } from '@/hooks/useFilters';
 import { fetchSources, fetchSourcePreview, fetchJob, applySelection, STATIC, NATIVE } from '@/lib/api';
@@ -31,6 +31,9 @@ function ingestionFrom(saved: any): Record<string, { profile: string; schema: st
 const ingKey = (m: Record<string, { profile: string; schema: string }>) =>
   JSON.stringify(Object.entries(m).filter(([, v]) => v.profile !== 'DIRECT').sort(([a], [b]) => a.localeCompare(b)));
 
+/** Comparable form: key order does not matter (SAP instances can be added and removed). */
+const selKey = (s: Selection) => JSON.stringify(Object.entries(s).sort(([a], [b]) => a.localeCompare(b)));
+
 function selectionFrom(slots: any[]): Selection {
   const s: Selection = {};
   for (const r of slots) s[r.sourceSlot] = r.kind === 'SAP' ? (r.enabled ? r.systemCode : 'OFF') : !!r.enabled;
@@ -46,6 +49,7 @@ export default function DataSources() {
   const [applyError, setApplyError] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ slot: string; system: string } | null>(null);
   const [ing, setIng] = useState<Record<string, { profile: string; schema: string }>>({});
+  const [newSap, setNewSap] = useState({ name: '', type: 'ECC' });
 
   useEffect(() => { if (data?.slots) setSel(selectionFrom(data.slots)); }, [data]);
   useEffect(() => { if (data) setIng(ingestionFrom(data.ingestion)); }, [data]);
@@ -65,12 +69,12 @@ export default function DataSources() {
 
   const saved = useMemo(() => (data?.slots ? selectionFrom(data.slots) : {}), [data]);
   const savedIng = useMemo(() => ingestionFrom(data?.ingestion), [data]);
-  const dirty = JSON.stringify(saved) !== JSON.stringify(sel) || ingKey(savedIng) !== ingKey(ing);
+  const dirty = selKey(saved) !== selKey(sel) || ingKey(savedIng) !== ingKey(ing);
   const running = job?.status === 'running';
   const systems = data?.systems ?? {};
   const rowsBySchema = Object.fromEntries((data?.tables ?? []).map((t: any) => [t.tableSchema, t]));
   const schemaFor = (slot: string, system: string) =>
-    ['ECC', 'S4', 'BW', 'BDC'].includes(system) ? `SRC_${system}_${slot.slice(-1)}` : `SRC_${system}`;
+    ['ECC', 'S4', 'BW', 'BDC'].includes(system) ? `SRC_${system}_${slot.replace(/^SAP_/, '')}` : `SRC_${system}`;
 
   async function apply() {
     setApplyError(null);
@@ -78,7 +82,15 @@ export default function DataSources() {
     catch (e) { setApplyError((e as Error).message); }
   }
 
-  const sapSlots = (data?.slots ?? []).filter((s: any) => s.kind === 'SAP');
+  // One card per SAP instance in the selection: saved instances first, then instances added here (saved on Apply).
+  const savedSap = (data?.slots ?? []).filter((s: any) => s.kind === 'SAP');
+  const sapSlots = [...savedSap.filter((s: any) => s.sourceSlot in sel),
+    ...Object.keys(sel).filter((k) => k.startsWith('SAP_') && !savedSap.some((s: any) => s.sourceSlot === k))
+      .map((k) => ({ sourceSlot: k, label: k, scope: 'New SAP instance · saved on Apply' }))];
+  const newSapSlot = `SAP_${newSap.name}`;
+  const newSapError = !newSap.name ? null : !/^[A-Z0-9_]{1,40}$/.test(newSap.name) ? 'Use letters, digits and _ (up to 40)'
+    : newSapSlot in sel ? 'That instance already exists' : null;
+  const removeSap = (slot: string) => { const next = { ...sel }; delete next[slot]; setSel(next); };
   const otherSlots = (data?.slots ?? []).filter((s: any) => s.kind !== 'SAP');
   const covKey = (o: string, slot: string) => (data?.coverage ?? []).find((c: any) => c.objectName === o && c.sourceSlot === slot);
 
@@ -88,7 +100,7 @@ export default function DataSources() {
         <div className="rounded-xl border border-sky-200 bg-gradient-to-br from-sky-50/70 via-white to-indigo-50/50 p-5 text-sm text-gray-700 shadow-sm">
           <div className="mb-1 flex items-center gap-2 font-bold text-sf-dark"><Database className="h-4 w-4" /> Choose the source system behind each instance</div>
           Each SAP instance can be read as ECC tables, S/4HANA tables, BW InfoProviders or SAP BDC data products. Each type has its own dbt staging adapter that maps
-          its native tables to one canonical model. Apply runs <code>dbt build</code> with this selection; the gold marts, semantic view, agent and every dashboard
+          its native tables to one canonical model. Apply runs <code>dbt build</code> with this selection; the consumption-layer marts, semantic view, agent and every dashboard
           then reflect it. Coverage gaps (for example, no disputes or bank lines from BW or BDC, and no carrier events from any SAP source) flow through and are shown rather than hidden.
         </div>
 
@@ -101,7 +113,13 @@ export default function DataSources() {
               <div key={s.sourceSlot} className="rounded-xl border border-gray-200 bg-white p-5 shadow-md">
                 <div className="flex items-start justify-between">
                   <div><h3 className="text-lg font-bold text-gray-900">{s.label}</h3><p className="text-xs text-gray-500">{s.scope}</p></div>
-                  <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-sky-800">SAP</span>
+                  <div className="flex items-center gap-1">
+                    <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-sky-800">SAP</span>
+                    {!STATIC && !NATIVE && (
+                      <button onClick={() => removeSap(s.sourceSlot)} disabled={running} aria-label={`Remove ${s.label}`} title="Remove instance (saved on Apply)"
+                        className="rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-red-600 disabled:opacity-40"><X className="h-4 w-4" /></button>
+                    )}
+                  </div>
                 </div>
                 <div className="mt-4 grid grid-cols-5 gap-2" role="radiogroup" aria-label={`Source system for ${s.label}`}>
                   {SAP_CHOICES.map((c) => (
@@ -134,6 +152,29 @@ export default function DataSources() {
               </div>
             );
           })}
+          {!STATIC && !NATIVE && (
+            <div className="rounded-xl border border-dashed border-gray-300 bg-white/60 p-5">
+              <h3 className="flex items-center gap-2 text-lg font-bold text-gray-900"><Plus className="h-4 w-4" /> Add SAP instance</h3>
+              <p className="text-xs text-gray-500">Instance SAP_&lt;NAME&gt; reads connectivity-layer schema SRC_&lt;TYPE&gt;_&lt;NAME&gt;: SAP_EMEA as S/4HANA reads SRC_S4_EMEA. Saved on Apply.</p>
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-mono text-gray-600">SAP_</span>
+                <input value={newSap.name} disabled={running} aria-label="New SAP instance name" placeholder="EMEA"
+                  onChange={(e) => setNewSap({ ...newSap, name: e.target.value.toUpperCase() })}
+                  className="w-40 rounded-md border border-gray-300 bg-white px-2 py-1 font-mono disabled:opacity-60" />
+                <select value={newSap.type} disabled={running} aria-label="New SAP instance system type"
+                  onChange={(e) => setNewSap({ ...newSap, type: e.target.value })}
+                  className="rounded-md border border-gray-300 bg-white px-2 py-1 text-xs disabled:opacity-60">
+                  {SAP_CHOICES.filter((c) => c.code !== 'OFF').map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+                </select>
+                <button onClick={() => { setSel({ ...sel, [newSapSlot]: newSap.type }); setNewSap({ ...newSap, name: '' }); }}
+                  disabled={running || !newSap.name || !!newSapError}
+                  className="flex items-center gap-1 rounded-lg bg-sf-primary px-3 py-1.5 font-semibold text-white shadow hover:bg-sf-dark disabled:cursor-not-allowed disabled:opacity-40">
+                  <Plus className="h-3.5 w-3.5" /> Add
+                </button>
+                {newSapError && <span className="text-red-700">{newSapError}</span>}
+              </div>
+            </div>
+          )}
         </div>
 
         <ChartCard title="Non-SAP sources" subtitle="CRM, carrier visibility, AR automation and bank feeds that complement SAP">
@@ -173,8 +214,8 @@ export default function DataSources() {
           <div className="text-sm text-gray-600">
             {STATIC ? 'Public demo: you can browse each source type and preview its native tables. Switching sources runs dbt in Snowflake, so it needs the full deployment.'
               : NATIVE ? 'Snowflake Native App: you can browse each source type and preview its native tables. Switching sources runs dbt, so it needs the full deployment.'
-              : running ? 'dbt build is running: staging adapters are unchanged; silver, gold and tests are rebuilt.'
-              : dirty ? 'Selection changed. Apply to rebuild the silver and gold layers.' : 'The dashboards reflect this selection.'}
+              : running ? 'dbt build is running: staging adapters are unchanged; the orchestration and consumption layers and tests are rebuilt.'
+              : dirty ? 'Selection changed. Apply to rebuild the orchestration and consumption layers.' : 'The dashboards reflect this selection.'}
           </div>
           {job?.status === 'done' && !running && <span className="ml-auto flex items-center gap-1 text-sm text-emerald-700"><CheckCircle2 className="h-4 w-4" />{job.summary}</span>}
           {job?.status === 'error' && <span className="ml-auto flex items-center gap-1 text-sm text-red-700"><XCircle className="h-4 w-4" />Rebuild failed</span>}
@@ -270,7 +311,7 @@ function PreviewDialog({ slot, system, onClose }: { slot: string; system: string
   );
 }
 
-/** Which tool lands this bronze schema in Snowflake. DIRECT reads the native SRC_* tables; an ELT profile reads its
+/** Which tool lands this connectivity-layer schema in Snowflake. DIRECT reads the native SRC_* tables; an ELT profile reads its
  *  landed schema through the bronze() macro (audit columns dropped, soft deletes filtered, text dates cast back). */
 function IngestionPicker({ schema, value, profiles, landed, disabled, onChange }: {
   schema: string; value: { profile: string; schema: string }; profiles: any[]; landed: any[]; disabled: boolean;

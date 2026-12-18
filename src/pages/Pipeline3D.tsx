@@ -7,8 +7,8 @@ import { buildFlowModel, COLOR } from '@/lib/flow3d';
 import { cn, formatDollar, formatNumber } from '@/lib/utils';
 import PageState from '@/components/PageState';
 
-// Three interactive 3D takes on the same pipeline (SAP and non-SAP sources → canonical silver →
-// gold marts → Snowflake), all driven by the live source selection. Views are lazy-loaded so the
+// Three interactive 3D takes on the same pipeline (SAP and non-SAP sources → orchestration layer →
+// consumption-layer marts → Snowflake), all driven by the live source selection. Views are lazy-loaded so the
 // three.js bundle only downloads when this page is opened.
 const FactoryView = lazy(() => import('@/components/flow3d/FactoryView'));
 const SankeyView = lazy(() => import('@/components/flow3d/SankeyView'));
@@ -17,11 +17,11 @@ const ConstellationView = lazy(() => import('@/components/flow3d/ConstellationVi
 type View = 'factory' | 'sankey' | 'constellation';
 const VIEWS: { id: View; label: string; icon: React.ElementType; blurb: string }[] = [
   { id: 'factory', label: 'Data Factory', icon: Factory,
-    blurb: 'Each source is a machine. Conveyors carry data packets into the canonical silver tanks, on to the gold marts and into Snowflake. More packets means more rows.' },
+    blurb: 'Each source is a machine. Conveyors carry data packets into the orchestration-layer tanks, on to the consumption-layer marts and into Snowflake. More packets means more rows.' },
   { id: 'sankey', label: '3D Sankey', icon: Waves,
     blurb: 'Ribbon thickness is row volume. Each stage sits on its own depth plane; orbit around to see how every source fans into the canonical objects and marts.' },
   { id: 'constellation', label: 'Lineage Constellation', icon: Orbit,
-    blurb: 'The real dbt graph: 110 native tables, the staging adapters, silver and gold, laid out left to right. Unselected adapters are dimmed. Click a node to fly to it.' },
+    blurb: 'The real dbt graph: 110 native tables, the connectivity layer (native tables and staging adapters), orchestration and consumption, laid out left to right. Unselected adapters are dimmed. Click a node to fly to it.' },
 ];
 
 export default function Pipeline3D() {
@@ -94,9 +94,9 @@ export default function Pipeline3D() {
             <div className={cn('pointer-events-none absolute bottom-3 left-3 rounded-lg px-3 py-2 text-xs shadow',
               view === 'factory' ? 'bg-white/90 text-slate-700' : 'bg-slate-900/70 text-slate-100')}>
               <div className="font-semibold">{totals.sources} sources on{totals.off ? ` · ${totals.off} off` : ''}</div>
-              <div>{formatNumber(totals.rows)} rows → {totals.objects} canonical objects → {totals.marts} gold marts</div>
+              <div>{formatNumber(totals.rows)} rows → {totals.objects} canonical objects → {totals.marts} consumption-layer marts</div>
               <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
-                {[['SAP', COLOR.sap], ['Non-SAP', COLOR.nonSap], ['Silver', COLOR.object], ['Gold', COLOR.mart], ['Off', COLOR.inactive]].map(([l, c]) => (
+                {[['SAP', COLOR.sap], ['Non-SAP', COLOR.nonSap], ['Orchestration', COLOR.object], ['Consumption', COLOR.mart], ['Off', COLOR.inactive]].map(([l, c]) => (
                   <span key={l} className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: c }} />{l}</span>
                 ))}
               </div>

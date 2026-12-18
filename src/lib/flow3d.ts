@@ -22,8 +22,8 @@ const OBJECT_LABEL: Record<string, string> = {
   SHIPMENT_EVENT: 'Shipment event', BILLING_LINE: 'Billing line', AR_ITEM: 'Receivable item', DISPUTE_CASE: 'Dispute',
   PAYMENT_RECEIPT: 'Bank receipt',
 };
-// Gold in the 3D views = only the analytical marts the app's pages deliver. The dbt graph also tags
-// per-source enrichment views (enr_*), metadata tables and source coverage as gold; those stay on the
+// Consumption layer in the 3D views = only the analytical marts the app's pages deliver. The dbt graph also tags
+// per-source enrichment views (enr_*), metadata tables and source coverage as consumption layer; those stay on the
 // Lineage page but are left out here.
 const MART_LABEL: Record<string, string> = {
   fct_order_line: 'Orders & OTIF', fct_delivery: 'Deliveries', fct_invoice: 'Invoices', fct_ar_open_item: 'Open AR',
@@ -32,7 +32,7 @@ const MART_LABEL: Record<string, string> = {
 };
 const isAppMart = (n: any) => n.layer === 'gold' && n.name in MART_LABEL;
 
-/** Keep the dbt graph to what feeds the app marts: drop non-app gold nodes, then anything left unconnected. */
+/** Keep the dbt graph to what feeds the app marts: drop non-app consumption layer nodes, then anything left unconnected. */
 function appLineage(nodes: any[], edges: any[]) {
   const dropped = new Set(nodes.filter((n) => n.layer === 'gold' && !isAppMart(n)).map((n) => n.id));
   const es = edges.filter((e) => !dropped.has(e.source) && !dropped.has(e.target));
@@ -43,7 +43,11 @@ function appLineage(nodes: any[], edges: any[]) {
 export function buildFlowModel(sources: any, lineage: any, overview: any): FlowModel {
   const slots: any[] = sources?.slots ?? [];
   const coverage: any[] = sources?.coverage ?? [];
-  const systems: any[] = sources?.systems ?? [];
+  // The server sends systems keyed by code ({ECC: {name, ...}}); older snapshots send an array.
+  const rawSystems = sources?.systems ?? [];
+  const systems: any[] = Array.isArray(rawSystems)
+    ? rawSystems
+    : Object.entries(rawSystems).map(([code, s]: [string, any]) => ({ code, ...s }));
   const spendBySystem = new Map<string, number>((overview?.bySource ?? []).map((r: any) => [r.name, r.spend]));
   const sysName = (code: string) => systems.find((s: any) => s.code === code)?.name ?? code;
 
@@ -57,10 +61,10 @@ export function buildFlowModel(sources: any, lineage: any, overview: any): FlowM
     nodes.push({
       id: `src:${s.sourceSlot}`, stage: 'source', label: system, sub: s.label, family: s.kind === 'SAP' ? 'SAP' : 'Non-SAP',
       value: rows, spend: spendBySystem.get(system) ?? 0, active: !!s.enabled,
-      detail: { Slot: s.sourceSlot, Scope: s.scope ?? '', 'Rows into silver': rows, 'Billed (USD)': Math.round(spendBySystem.get(system) ?? 0) },
+      detail: { Slot: s.sourceSlot, Scope: s.scope ?? '', 'Rows into orchestration': rows, 'Billed (USD)': Math.round(spendBySystem.get(system) ?? 0) },
     });
   }
-  // Canonical objects (silver), with rows contributed per source.
+  // Canonical objects (orchestration layer), with rows contributed per source.
   const objects = [...new Set(coverage.map((c) => c.objectName))];
   for (const o of objects) {
     const rows = coverage.filter((c) => c.objectName === o).reduce((a, c) => a + (c.rowCount ?? 0), 0);
@@ -70,7 +74,7 @@ export function buildFlowModel(sources: any, lineage: any, overview: any): FlowM
       links.push({ source: `src:${c.sourceSlot}`, target: `obj:${o}`, value: c.rowCount, active: true });
   }
 
-  // Gold marts and silver → gold edges from the dbt graph (following silver → silver hops).
+  // Consumption-layer marts and orchestration → consumption edges from the dbt graph (following orchestration layer → orchestration layer hops).
   const { nodes: ln, edges: le } = appLineage(lineage?.nodes ?? [], lineage?.edges ?? []);
   const byId = new Map(ln.map((n) => [n.id, n]));
   const gold = ln.filter(isAppMart);
@@ -92,12 +96,12 @@ export function buildFlowModel(sources: any, lineage: any, overview: any): FlowM
     const feeds = objectsFeeding(g.id);
     const weight = feeds.reduce((a, o) => a + (nodes.find((n) => n.id === `obj:${o}`)?.value ?? 0), 0) / Math.max(1, feeds.length);
     nodes.push({ id: `mart:${g.name}`, stage: 'mart', label: MART_LABEL[g.name] ?? g.name, sub: g.name, value: weight, active: true,
-      detail: { Model: g.name, Materialized: g.materialized ?? '', 'Built from': feeds.map((o) => OBJECT_LABEL[o] ?? o).join(', ') || 'gold marts', Description: g.description ?? '' } });
+      detail: { Model: g.name, Materialized: g.materialized ?? '', 'Built from': feeds.map((o) => OBJECT_LABEL[o] ?? o).join(', ') || 'consumption-layer marts', Description: g.description ?? '' } });
     for (const o of feeds) links.push({ source: `obj:${o}`, target: `mart:${g.name}`, value: weight / Math.max(1, feeds.length), active: true });
   }
   const totalRows = nodes.filter((n) => n.stage === 'source').reduce((a, n) => a + n.value, 0);
   nodes.push({ id: 'snowflake', stage: 'snowflake', label: 'Snowflake', sub: 'Semantic view · Cortex Agent · apps', value: totalRows, active: true,
-    detail: { Serves: 'Semantic view ORDER_TO_CASH, Cortex Agent, React app', 'Gold marts': gold.length, 'Rows unified': totalRows } });
+    detail: { Serves: 'Semantic view ORDER_TO_CASH, Cortex Agent, React app', 'Consumption marts': gold.length, 'Rows unified': totalRows } });
   for (const g of gold) links.push({ source: `mart:${g.name}`, target: 'snowflake', value: nodes.find((n) => n.id === `mart:${g.name}`)!.value, active: true });
 
   // Sources that are switched off still show, dimmed, with no outgoing flow.
@@ -106,7 +110,7 @@ export function buildFlowModel(sources: any, lineage: any, overview: any): FlowM
 }
 
 export const STAGE_X: Record<Stage, number> = { source: -9, object: -2.5, mart: 4, snowflake: 10 };
-export const STAGE_LABEL: Record<Stage, string> = { source: 'SAP & non-SAP sources', object: 'Canonical silver', mart: 'Gold analytical marts', snowflake: 'Served on Snowflake' };
+export const STAGE_LABEL: Record<Stage, string> = { source: 'SAP & non-SAP sources', object: 'Orchestration layer (SILVER)', mart: 'Consumption layer marts (GOLD)', snowflake: 'Served on Snowflake' };
 
 export const COLOR = {
   sap: '#29b5e8', nonSap: '#8b5cf6', object: '#10b981', mart: '#f59e0b', snowflake: '#29b5e8', inactive: '#94a3b8',

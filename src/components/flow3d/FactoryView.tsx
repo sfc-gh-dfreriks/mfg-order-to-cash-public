@@ -6,7 +6,7 @@ import Snowflake3D from './Snowflake3D';
 import { type FlowModel, type FlowNode, layout, nodeColor, STAGE_X, STAGE_LABEL, type Stage } from '@/lib/flow3d';
 
 // "Data Factory": sources are machines on the left, conveyors carry data packets through the canonical
-// silver tanks and gold marts into the Snowflake hub. Packet count follows rows; hover isolates a node's paths.
+// orchestration tanks and consumption marts into the Snowflake hub. Packet count follows rows; hover isolates a node's paths.
 interface Props { model: FlowModel; playing: boolean; speed: number; selected: string | null; onSelect: (id: string | null) => void }
 
 function curveFor(a: [number, number, number], b: [number, number, number], lift = 0.6) {

@@ -7,10 +7,10 @@ import ChartCard from '@/components/ChartCard';
 import ReactECharts from '@/components/Chart';
 import PageState from '@/components/PageState';
 
-// The canonical objects in canonical.yml, in flow order (quote to cash); each is a silver model in dbt/models/intermediate.
+// The canonical objects in canonical.yml, in flow order (quote to cash); each is an orchestration-layer model in dbt/models/intermediate.
 const OBJECTS = ['customer', 'quote', 'sales_order_line', 'delivery_line', 'shipment_event', 'shipment_tracking', 'shipment_position', 'billing_line', 'ar_item', 'dispute_case', 'payment_receipt'];
 const LAYERS = ['source', 'staging', 'silver', 'gold'] as const;
-const LAYER_LABEL: Record<string, string> = { source: 'Bronze: native ERP tables', staging: 'dbt staging adapters', silver: 'Silver: canonical model', gold: 'Gold: marts' };
+const LAYER_LABEL: Record<string, string> = { source: 'Connectivity layer: native ERP tables (SRC_*)', staging: 'Connectivity layer: dbt staging adapters (ADAPTERS)', silver: 'Orchestration layer: canonical model (SILVER)', gold: 'Consumption layer: marts (GOLD)' };
 const LAYER_COLOR: Record<string, string> = { source: '#94a3b8', staging: '#29b5e8', silver: '#8b5cf6', gold: '#f59e0b' };
 
 /** One canonical object's lineage: every native table and adapter feeding it, and every mart it feeds. */
@@ -29,8 +29,8 @@ function subgraph(nodes: any[], edges: any[], object: string) {
       keep.add(nxt); walk(nxt, m, stopAt);
     }
   };
-  walk(root.id, up, 'silver');   // adapters and their native tables, not other silver models
-  walk(root.id, down);           // every downstream silver helper and gold mart
+  walk(root.id, up, 'silver');   // adapters and their native tables, not other orchestration-layer models
+  walk(root.id, down);           // every downstream silver helper and consumption-layer mart
   return { nodes: nodes.filter((n) => keep.has(n.id)), edges: edges.filter((e) => keep.has(e.source) && keep.has(e.target)) };
 }
 
