@@ -40,8 +40,9 @@ const ONT_COMPONENTS: Record<string, React.FC<any>> = {
   'ont-execute': ExecuteS4, 'ont-sense': CortexSense, 'ont-sense-drafts': SenseDrafts, 'ont-sense-ask': SenseAsk, 'ont-agent': SnowflakeOntology,
 };
 // Read-only builds: the Native App has no write-back or Business Ontology access; the public site has no Sense context.
-const ONT_HIDDEN = new Set<string>(NATIVE ? ['ont-execute', 'ont-sense', 'ont-sense-drafts', 'ont-sense-ask']
-  : STATIC ? ['ont-sense', 'ont-sense-drafts', 'ont-sense-ask'] : []);
+// The Cortex Sense pages are a preview that needs no connection, so they show everywhere; Execute writes, so the
+// Native App (read-only) hides it.
+const ONT_HIDDEN = new Set<string>(NATIVE ? ['ont-execute'] : []);
 // Pages the header filters apply to.
 const FILTERED = new Set<string>(['overview', 'order-book', 'fulfillment', 'shipments', 'billing', 'receivables', 'collections',
   'cash-application', 'customers']);
