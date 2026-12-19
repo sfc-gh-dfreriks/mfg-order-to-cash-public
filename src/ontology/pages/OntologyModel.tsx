@@ -91,7 +91,7 @@ export default function OntologyModel() {
 
   if (bo.data && !bo.data.available) {
     return <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-[12px] text-amber-900">
-      The Business Ontology snapshot is missing. Run <code className="font-mono">python3 tools/export_business_ontology.py</code>.
+      The Business Ontology snapshot is missing from this installation (the app reads it from <code className="font-mono">app/server/data</code>). Update the app to the latest installer, or, from the source repository, run <code className="font-mono">python3 tools/export_ontology_snapshots.py</code>.
     </div>;
   }
 
